@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:provider/provider.dart';
 import 'package:resepku/providers/favorite_provider.dart';
 import 'package:resepku/providers/settings_provider.dart';
+import 'package:resepku/services/auth_service.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
@@ -32,10 +34,34 @@ class SettingsPage extends StatelessWidget {
     );
   }
 
+  Future<void> _signOut(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await context.read<AuthService>().signOut();
+      if (context.mounted) {
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      }
+    } on FirebaseAuthException catch (error) {
+      if (!context.mounted) return;
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('Gagal keluar: ${error.message ?? error.code}'),
+        ),
+      );
+    } catch (error) {
+      if (!context.mounted) return;
+      messenger.showSnackBar(
+        SnackBar(content: Text('Gagal keluar: $error')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsProvider>();
     final favoriteCount = context.watch<FavoriteProvider>().count;
+    final user = context.read<AuthService>().currentUser;
+    final accountEmail = user?.email;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Pengaturan')),
@@ -53,6 +79,21 @@ class SettingsPage extends StatelessWidget {
             subtitle: const Text('Daftar resep ditampilkan dalam dua kolom'),
             value: settings.isGrid,
             onChanged: settings.setGrid,
+          ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.account_circle_outlined),
+            title: Text(
+              accountEmail == null || accountEmail.isEmpty
+                  ? 'Akun'
+                  : accountEmail,
+            ),
+            subtitle: const Text('Akun ResepKu'),
+            trailing: IconButton(
+              tooltip: 'Keluar',
+              icon: const Icon(Icons.logout),
+              onPressed: () => _signOut(context),
+            ),
           ),
           const Divider(),
           ListTile(

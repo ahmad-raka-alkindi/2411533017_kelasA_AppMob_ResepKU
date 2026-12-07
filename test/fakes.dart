@@ -1,6 +1,61 @@
+import 'dart:async';
+
 import 'package:resepku/data/favorite_database.dart';
 import 'package:resepku/models/favorite.dart';
 import 'package:resepku/models/recipe.dart';
+import 'package:resepku/services/auth_service.dart';
+
+class FakeAuthService implements AuthService {
+  final StreamController<AuthUser?> _authChanges =
+      StreamController<AuthUser?>.broadcast(sync: true);
+  final List<String> passwordResetEmails = [];
+  AuthUser? signedInUser;
+  String? lastSignedInEmail;
+  String? lastCreatedEmail;
+
+  @override
+  Stream<AuthUser?> get authStateChanges => _authChanges.stream;
+
+  @override
+  AuthUser? get currentUser => signedInUser;
+
+  @override
+  Future<AuthUser> signIn({
+    required String email,
+    required String password,
+  }) async {
+    lastSignedInEmail = email;
+    final user = AuthUser(id: 'fake-user', email: email);
+    signedInUser = user;
+    _authChanges.add(user);
+    return user;
+  }
+
+  @override
+  Future<AuthUser> createAccount({
+    required String email,
+    required String password,
+  }) async {
+    lastCreatedEmail = email;
+    final user = AuthUser(id: 'fake-user', email: email);
+    signedInUser = user;
+    _authChanges.add(user);
+    return user;
+  }
+
+  @override
+  Future<void> sendPasswordReset(String email) async {
+    passwordResetEmails.add(email);
+  }
+
+  @override
+  Future<void> signOut() async {
+    signedInUser = null;
+    _authChanges.add(null);
+  }
+
+  Future<void> close() => _authChanges.close();
+}
 
 class MemoryFavoriteStore implements FavoriteStore {
   MemoryFavoriteStore([List<Favorite> initial = const []])

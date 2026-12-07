@@ -9,6 +9,7 @@ import 'package:resepku/main.dart';
 import 'package:resepku/providers/favorite_provider.dart';
 import 'package:resepku/providers/settings_provider.dart';
 import 'package:resepku/services/recipe_service.dart';
+import 'package:resepku/services/auth_service.dart';
 import 'package:resepku/widgets/recipe_grid_card.dart';
 import 'package:resepku/widgets/recipe_tile.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
@@ -46,6 +47,7 @@ Widget buildApp(
   http.Client client, {
   MemoryFavoriteStore? store,
   SettingsProvider? settings,
+  required FakeAuthService auth,
 }) {
   return MultiProvider(
     providers: [
@@ -56,7 +58,7 @@ Widget buildApp(
       ),
       Provider(create: (context) => RecipeService(client: client)),
     ],
-    child: const ResepKuApp(),
+    child: ResepKuApp(authService: auth),
   );
 }
 
@@ -76,8 +78,16 @@ void main() {
         });
     final settings = SettingsProvider();
     await settings.load();
+    final auth = FakeAuthService()
+      ..signedInUser = const AuthUser(
+        id: 'test-user',
+        email: 'test@example.com',
+      );
+    addTearDown(auth.close);
 
-    await tester.pumpWidget(buildApp(okClient(), settings: settings));
+    await tester.pumpWidget(
+      buildApp(okClient(), settings: settings, auth: auth),
+    );
     await tester.pumpAndSettle();
 
     expect(find.byType(RecipeGridCard), findsWidgets);
@@ -93,8 +103,14 @@ void main() {
     final store = MemoryFavoriteStore([
       sampleFavorite(note: 'Tambah keju', cookedCount: 2),
     ]);
+    final auth = FakeAuthService()
+      ..signedInUser = const AuthUser(
+        id: 'test-user',
+        email: 'test@example.com',
+      );
+    addTearDown(auth.close);
 
-    await tester.pumpWidget(buildApp(okClient(), store: store));
+    await tester.pumpWidget(buildApp(okClient(), store: store, auth: auth));
     await tester.pumpAndSettle();
     expect(find.text('1'), findsOneWidget);
 

@@ -67,11 +67,16 @@ class FavoriteProvider extends ChangeNotifier {
       notifyListeners();
       await _store.delete(recipe.id);
     } else {
-      final favorite = Favorite(recipe: recipe, savedAt: DateTime.now());
-      _items.insert(0, favorite);
-      notifyListeners();
-      await _store.insert(favorite);
+      await add(recipe);
     }
+  }
+
+  Future<void> add(Recipe recipe) async {
+    if (isFavorite(recipe)) return;
+    final favorite = Favorite(recipe: recipe, savedAt: DateTime.now());
+    _items.insert(0, favorite);
+    notifyListeners();
+    await _store.insert(favorite);
   }
 
   Future<void> updateNote(int id, String note) async {

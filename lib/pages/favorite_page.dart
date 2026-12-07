@@ -4,6 +4,7 @@ import 'package:resepku/models/favorite.dart';
 import 'package:resepku/pages/detail_page.dart';
 import 'package:resepku/providers/favorite_provider.dart';
 import 'package:resepku/providers/settings_provider.dart';
+import 'package:resepku/widgets/recipe_hero.dart';
 import 'package:resepku/widgets/recipe_image.dart';
 
 class FavoritePage extends StatelessWidget {
@@ -100,7 +101,10 @@ class FavoritePage extends StatelessWidget {
                     child: SizedBox(
                       width: 56,
                       height: 56,
-                      child: RecipeImage(url: recipe.image, cacheWidth: 168),
+                      child: RecipeHero(
+                        recipeId: recipe.id,
+                        child: RecipeImage(url: recipe.image, cacheWidth: 168),
+                      ),
                     ),
                   ),
                   title: Text(recipe.name),

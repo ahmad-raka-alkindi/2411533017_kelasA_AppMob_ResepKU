@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:provider/provider.dart';
 import 'package:resepku/models/recipe.dart';
 import 'package:resepku/providers/favorite_provider.dart';
 import 'package:resepku/services/recipe_service.dart';
+import 'package:resepku/widgets/recipe_hero.dart';
+import 'package:resepku/widgets/recipe_image.dart';
 
 enum _RecipeAction { edit, delete }
 
@@ -16,14 +17,38 @@ class DetailPage extends StatefulWidget {
   State<DetailPage> createState() => _DetailPageState();
 }
 
-class _DetailPageState extends State<DetailPage> {
+class _DetailPageState extends State<DetailPage>
+    with SingleTickerProviderStateMixin {
   late int _servings; // state lokal: hanya halaman ini yang butuh
   Recipe? _updatedRecipe;
+  late final AnimationController _favoriteAnimationController;
+  late final Animation<double> _favoriteScale;
 
   @override
   void initState() {
     super.initState();
     _servings = widget.recipe.servings; // nilai awal dari data resep
+    _favoriteAnimationController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 700),
+    );
+    _favoriteScale = Tween<double>(begin: 0, end: 1.2).animate(
+      CurvedAnimation(
+        parent: _favoriteAnimationController,
+        curve: Curves.elasticOut,
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _favoriteAnimationController.dispose();
+    super.dispose();
+  }
+
+  void _doubleTapFavorite(Recipe recipe) {
+    context.read<FavoriteProvider>().add(recipe);
+    _favoriteAnimationController.forward(from: 0);
   }
 
   void _addServing() {
@@ -160,7 +185,15 @@ class _DetailPageState extends State<DetailPage> {
             title: Text(recipe.name),
             actions: [
               IconButton(
-                icon: Icon(isFavorite ? Icons.favorite : Icons.favorite_border),
+                icon: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 250),
+                  transitionBuilder: (child, animation) =>
+                      ScaleTransition(scale: animation, child: child),
+                  child: Icon(
+                    isFavorite ? Icons.favorite : Icons.favorite_border,
+                    key: ValueKey(isFavorite),
+                  ),
+                ),
                 onPressed: () =>
                     context.read<FavoriteProvider>().toggle(recipe),
               ),
@@ -189,28 +222,50 @@ class _DetailPageState extends State<DetailPage> {
               background: Stack(
                 fit: StackFit.expand,
                 children: [
-                  CachedNetworkImage(
-                    imageUrl: recipe.image,
-                    fit: BoxFit.cover,
-                    placeholder: (context, url) => ColoredBox(
-                      color: Theme.of(context)
-                          .colorScheme
-                          .surfaceContainerHighest,
-                      child: const Center(child: Icon(Icons.restaurant_menu)),
-                    ),
-                    errorWidget: (context, url, error) => ColoredBox(
-                      color: Theme.of(context)
-                          .colorScheme
-                          .surfaceContainerHighest,
-                      child: const Center(child: Icon(Icons.restaurant_menu)),
+                  GestureDetector(
+                    key: const Key('detail-recipe-photo'),
+                    onDoubleTap: () => _doubleTapFavorite(recipe),
+                    child: AnimatedBuilder(
+                      animation: _favoriteAnimationController,
+                      builder: (context, child) => Stack(
+                        fit: StackFit.expand,
+                        alignment: Alignment.center,
+                        children: [
+                          child!,
+                          if (_favoriteAnimationController.isAnimating)
+                            Center(
+                              child: ScaleTransition(
+                                scale: _favoriteScale,
+                                child: const Icon(
+                                  Icons.favorite,
+                                  color: Colors.white,
+                                  size: 96,
+                                  key: Key('favorite-animation-heart'),
+                                  shadows: [
+                                    Shadow(
+                                      color: Colors.black54,
+                                      blurRadius: 12,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      child: RecipeHero(
+                        recipeId: recipe.id,
+                        child: RecipeImage(url: recipe.image),
+                      ),
                     ),
                   ),
-                  const DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [Colors.black26, Colors.transparent],
+                  const IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [Colors.black26, Colors.transparent],
+                        ),
                       ),
                     ),
                   ),
