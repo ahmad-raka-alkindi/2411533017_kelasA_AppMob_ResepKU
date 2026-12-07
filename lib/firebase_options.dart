@@ -1,6 +1,6 @@
 import 'package:firebase_core/firebase_core.dart';
 
-class FirebaseConfiguration {
+class DefaultFirebaseOptions {
   static const _apiKey = String.fromEnvironment('FIREBASE_API_KEY');
   static const _appId = String.fromEnvironment('FIREBASE_APP_ID');
   static const _messagingSenderId = String.fromEnvironment(
@@ -13,11 +13,13 @@ class FirebaseConfiguration {
   );
   static const _iosBundleId = String.fromEnvironment('FIREBASE_IOS_BUNDLE_ID');
 
-  static FirebaseOptions? get options {
+  static FirebaseOptions get currentPlatform {
     if ([_apiKey, _appId, _messagingSenderId, _projectId].any(
       (value) => value.isEmpty,
     )) {
-      return null;
+      throw StateError(
+        'Jalankan flutterfire configure atau lengkapi Firebase Dart defines.',
+      );
     }
 
     return FirebaseOptions(

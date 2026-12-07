@@ -4,14 +4,25 @@ Flutter recipe app with local favorites and Firebase Authentication.
 
 ## Firebase Authentication
 
-1. Create a Firebase project and register the app for the platforms you use.
-2. In Firebase Console, enable **Authentication > Sign-in method > Email/Password**.
-3. Supply the Firebase app settings as Dart defines when running or building. The
-   API key and app ID are app configuration values, not service-account
-   credentials; do not put service-account keys in the app.
+Follow Modul Praktikum 10 to connect Firebase with FlutterFire CLI:
 
-Example for Android in PowerShell (replace values with the Firebase settings
-for your Android app):
+```powershell
+npm install -g firebase-tools
+firebase login
+dart pub global activate flutterfire_cli
+flutterfire configure
+```
+
+Select the Firebase project and Android platform. The CLI generates
+`lib/firebase_options.dart`, `android/app/google-services.json`, and the
+required Gradle configuration. In Firebase Console, enable **Authentication >
+Sign-in method > Email/Password**. The app shows a setup screen until its
+required Firebase settings are supplied. Never put service-account keys in the
+app.
+
+If FlutterFire CLI is not configured yet, the current options adapter also
+accepts Firebase app settings through Dart defines. Use the same values from one
+Firebase project:
 
 ```powershell
 flutter run `
@@ -20,11 +31,6 @@ flutter run `
   --dart-define=FIREBASE_MESSAGING_SENDER_ID=your-sender-id `
   --dart-define=FIREBASE_PROJECT_ID=your-project-id
 ```
-
-For web, also pass `FIREBASE_AUTH_DOMAIN`. For iOS, pass
-`FIREBASE_IOS_BUNDLE_ID` and use the registered iOS app settings. The app
-displays an actionable configuration screen if required Firebase values are
-missing or initialization fails.
 
 ## Android release APK
 
@@ -44,17 +50,14 @@ keyAlias=upload
 storeFile=../upload-keystore.jks
 ```
 
-Build the APK with the Firebase app settings supplied as Dart defines:
+Build a separate signed APK for each Android ABI:
 
 ```powershell
-flutter build apk --release `
-  --dart-define=FIREBASE_API_KEY=your-api-key `
-  --dart-define=FIREBASE_APP_ID=your-android-app-id `
-  --dart-define=FIREBASE_MESSAGING_SENDER_ID=your-sender-id `
-  --dart-define=FIREBASE_PROJECT_ID=your-project-id
+flutter build apk --split-per-abi
 ```
 
-The generated APK is at `build\app\outputs\flutter-apk\app-release.apk`.
+The generated APKs are in `build\app\outputs\flutter-apk\`, such as
+`app-arm64-v8a-release.apk` and `app-x86_64-release.apk`.
 Never commit `android\key.properties`, the upload keystore, or its passwords.
 
 ## Validation

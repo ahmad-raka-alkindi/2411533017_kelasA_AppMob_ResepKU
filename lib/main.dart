@@ -1,8 +1,10 @@
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:resepku/config/firebase_configuration.dart';
 import 'package:resepku/data/favorite_database.dart';
+import 'package:resepku/firebase_options.dart';
 import 'package:resepku/pages/auth_gate.dart';
 import 'package:resepku/providers/favorite_provider.dart';
 import 'package:resepku/providers/settings_provider.dart';
@@ -15,19 +17,18 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   AuthService? authService;
   String? authError;
-  final firebaseOptions = FirebaseConfiguration.options;
-  if (firebaseOptions == null) {
+  try {
+    await Firebase.initializeApp(
+      options: defaultTargetPlatform == TargetPlatform.android
+          ? null
+          : DefaultFirebaseOptions.currentPlatform,
+    );
+    authService = FirebaseAuthService();
+  } on FirebaseException catch (error) {
     authError =
-        'Firebase belum dikonfigurasi. Ikuti petunjuk Firebase di README.md '
-        'dan jalankan ulang aplikasi dengan konfigurasi Firebase.';
-  } else {
-    try {
-      await Firebase.initializeApp(options: firebaseOptions);
-      authService = FirebaseAuthService();
-    } on FirebaseException catch (error) {
-      authError =
-          error.message ?? 'Firebase gagal diinisialisasi (${error.code}).';
-    }
+        error.message ?? 'Firebase gagal diinisialisasi (${error.code}).';
+  } on StateError catch (error) {
+    authError = error.message;
   }
 
   final settings = SettingsProvider();

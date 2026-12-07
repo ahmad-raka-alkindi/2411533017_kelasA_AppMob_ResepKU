@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:resepku/services/auth_service.dart';
+import 'package:resepku/services/firebase_auth_service.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key, required this.authService});
@@ -19,6 +20,7 @@ class _LoginPageState extends State<LoginPage> {
   bool _isRegister = false;
   bool _isSubmitting = false;
   bool _obscurePassword = true;
+  String? _error;
 
   @override
   void dispose() {
@@ -38,7 +40,10 @@ class _LoginPageState extends State<LoginPage> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
-    setState(() => _isSubmitting = true);
+    setState(() {
+      _isSubmitting = true;
+      _error = null;
+    });
     try {
       if (_isRegister) {
         await widget.authService.createAccount(
@@ -51,10 +56,16 @@ class _LoginPageState extends State<LoginPage> {
           password: _passwordController.text,
         );
       }
+    } on AuthException catch (error) {
+      if (mounted) setState(() => _error = error.message);
     } on FirebaseAuthException catch (error) {
-      _showMessage(error.message ?? 'Autentikasi gagal (${error.code}).');
+      if (mounted) {
+        setState(
+          () => _error = FirebaseAuthService.messageFor(error.code),
+        );
+      }
     } catch (error) {
-      _showMessage('Autentikasi gagal: $error');
+      if (mounted) setState(() => _error = 'Autentikasi gagal: $error');
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
@@ -78,22 +89,17 @@ class _LoginPageState extends State<LoginPage> {
           content: Text(
             error.code == 'invalid-email'
                 ? 'Masukkan alamat email yang valid.'
-                : 'Gagal mengirim tautan reset: ${error.message ?? error.code}',
+                : FirebaseAuthService.messageFor(error.code),
           ),
         ),
       );
+    } on AuthException catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(error.message)));
     } catch (error) {
       messenger.showSnackBar(
         SnackBar(content: Text('Gagal mengirim tautan reset: $error')),
       );
     }
-  }
-
-  void _showMessage(String message) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
   }
 
   @override
@@ -169,6 +175,14 @@ class _LoginPageState extends State<LoginPage> {
                       return null;
                     },
                   ),
+                  if (_error != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      _error!,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Theme.of(context).colorScheme.error),
+                    ),
+                  ],
                   if (!_isRegister)
                     Align(
                       alignment: Alignment.centerRight,
@@ -190,7 +204,10 @@ class _LoginPageState extends State<LoginPage> {
                   TextButton(
                     onPressed: _isSubmitting
                         ? null
-                        : () => setState(() => _isRegister = !_isRegister),
+                        : () => setState(() {
+                            _isRegister = !_isRegister;
+                            _error = null;
+                          }),
                     child: Text(
                       _isRegister
                           ? 'Sudah punya akun? Masuk'

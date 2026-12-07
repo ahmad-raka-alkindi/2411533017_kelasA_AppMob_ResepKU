@@ -17,3 +17,12 @@ abstract interface class AuthService {
   Future<void> sendPasswordReset(String email);
   Future<void> signOut();
 }
+
+class AuthException implements Exception {
+  const AuthException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}

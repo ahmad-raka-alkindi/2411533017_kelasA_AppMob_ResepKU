@@ -6,6 +6,9 @@ import 'package:resepku/models/recipe.dart';
 import 'package:resepku/services/auth_service.dart';
 
 class FakeAuthService implements AuthService {
+  FakeAuthService({this.password = 'rahasia123'});
+
+  final String password;
   final StreamController<AuthUser?> _authChanges =
       StreamController<AuthUser?>.broadcast(sync: true);
   final List<String> passwordResetEmails = [];
@@ -14,7 +17,10 @@ class FakeAuthService implements AuthService {
   String? lastCreatedEmail;
 
   @override
-  Stream<AuthUser?> get authStateChanges => _authChanges.stream;
+  Stream<AuthUser?> get authStateChanges async* {
+    yield signedInUser;
+    yield* _authChanges.stream;
+  }
 
   @override
   AuthUser? get currentUser => signedInUser;
@@ -24,6 +30,9 @@ class FakeAuthService implements AuthService {
     required String email,
     required String password,
   }) async {
+    if (password != this.password) {
+      throw const AuthException('Email atau password salah.');
+    }
     lastSignedInEmail = email;
     final user = AuthUser(id: 'fake-user', email: email);
     signedInUser = user;
@@ -36,6 +45,9 @@ class FakeAuthService implements AuthService {
     required String email,
     required String password,
   }) async {
+    if (password.length < 6) {
+      throw const AuthException('Password terlalu lemah (minimal 6 karakter).');
+    }
     lastCreatedEmail = email;
     final user = AuthUser(id: 'fake-user', email: email);
     signedInUser = user;

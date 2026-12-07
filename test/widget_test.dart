@@ -68,6 +68,29 @@ void main() {
         InMemorySharedPreferencesAsync.empty();
   });
 
+  testWidgets('login with FakeAuthService opens the home page', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final auth = FakeAuthService();
+    addTearDown(auth.close);
+
+    await tester.pumpWidget(buildApp(okClient(), auth: auth));
+    await tester.pumpAndSettle();
+    expect(find.text('Masuk ke ResepKu'), findsOneWidget);
+
+    await tester.enterText(
+      find.byType(TextFormField).first,
+      'cook@example.com',
+    );
+    await tester.enterText(find.byType(TextFormField).last, 'rahasia123');
+    await tester.tap(find.text('Masuk'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Masuk ke ResepKu'), findsNothing);
+    expect(find.byType(RecipeTile), findsOneWidget);
+  });
+
   testWidgets('pilihan grid dibaca saat aplikasi dibuka', (tester) async {
     await tester.binding.setSurfaceSize(const Size(360, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));

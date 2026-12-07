@@ -5,6 +5,24 @@ import 'package:resepku/pages/login_page.dart';
 import 'fakes.dart';
 
 void main() {
+  testWidgets('wrong password shows a generic authentication error', (
+    tester,
+  ) async {
+    final auth = FakeAuthService();
+    addTearDown(auth.close);
+
+    await tester.pumpWidget(
+      MaterialApp(home: LoginPage(authService: auth)),
+    );
+    await tester.enterText(find.byType(TextFormField).first, 'cook@example.com');
+    await tester.enterText(find.byType(TextFormField).last, 'wrong-password');
+    await tester.tap(find.text('Masuk'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Email atau password salah.'), findsOneWidget);
+    expect(auth.signedInUser, isNull);
+  });
+
   testWidgets('password reset validates email and uses a generic confirmation', (
     tester,
   ) async {
